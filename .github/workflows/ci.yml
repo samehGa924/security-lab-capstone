@@ -22,10 +22,13 @@ jobs:
           test -f evidence/README.md || { echo "ERROR: Evidence README missing"; exit 1; }
           echo "All report files present"
 
-      - name: Check for secrets in documentation
+      # Heuristic check for credential assignments; ordinary security guidance
+      # mentioning words such as "password" or "token" must not fail CI.
+      - name: Check for credential-like assignments in documentation
+        shell: bash
         run: |
-          if grep -iE 'password|secret|token|api_key|private_key' docs/*.md evidence/*.md README.md; then
-            echo "ERROR: Potential secrets found in documentation"
+          if grep -nEi '(password|secret|token|api[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*[^[:space:]]+' docs/*.md evidence/*.md README.md; then
+            echo "ERROR: Possible credential assignment found; inspect and redact it."
             exit 1
           fi
-          echo "No secrets found in documentation"
+          echo "No credential-like assignments found"
