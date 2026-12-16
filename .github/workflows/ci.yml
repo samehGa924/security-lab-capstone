@@ -1,0 +1,31 @@
+name: CI / Report Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify report and documentation files exist
+        run: |
+          test -f reports/Enterprise_VAPT_Capstone_Report_Sameh.pdf || { echo "ERROR: VAPT report missing"; exit 1; }
+          test -f docs/remediation-roadmap.md || { echo "ERROR: Remediation roadmap missing"; exit 1; }
+          test -f evidence/README.md || { echo "ERROR: Evidence README missing"; exit 1; }
+          echo "All report files present"
+
+      - name: Check for secrets in documentation
+        run: |
+          if grep -iE 'password|secret|token|api_key|private_key' docs/*.md evidence/*.md README.md; then
+            echo "ERROR: Potential secrets found in documentation"
+            exit 1
+          fi
+          echo "No secrets found in documentation"
